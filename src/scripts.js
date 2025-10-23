@@ -1,47 +1,78 @@
-import { updateStats, createTodoItem } from "./lib/todo.js";
+// src/scripts.js
+import {
+  createTodoItem,
+  updateStats,
+  toggleCompleted,
+  clearTodos,
+  applyHideState,
+  updateEmptyState,
+} from "./lib/todo.js";
 
-/* TODO import á allt viðeigandi úr ./lib/todo.js */
 /**
+ * Setur upp alla eventa fyrir todo-listann
  * @param {HTMLElement} todolist
  */
 function initialize(todolist) {
-  const form = todolist.querySelector('.form')
-
+  const form = todolist.querySelector(".form");
   if (!form) {
-    console.error('form fannst ekki, hætti')
+    console.error("form fannst ekki, hætti");
     return;
   }
 
-  console.log(form)
-
-  form.addEventListener('submit', (e) => {
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
-    
-    const input = todolist.querySelector('input')
+
+    const input =
+      todolist.querySelector("textarea") ||
+      todolist.querySelector('input[type="text"]') ||
+      todolist.querySelector("input");
 
     if (!input) {
-      console.error('input fannst ekki');
+      console.error("input/textarea fannst ekki");
       return;
     }
-    const value = input.value;
 
-    // TODO staðfesta að value er OK
+    const value = String(input.value ?? "").trim();
+    if (value === "") {
+      input.value = "";
+      return;
+    }
 
+   
     createTodoItem(todolist, value);
+    input.value = "";
+
     updateStats(todolist);
-  })
-  
-  
-  /* TODO setja submit event handler á form */
-  /* TODO finna gildi textareits í formi innan event handlers og búa til todo item útfrá því */
-  /* TODO tengja „Fela kláruð atriði“ og „Hreinsa lista“ takka */
+    applyHideState(todolist);
+    updateEmptyState(todolist);
+  });
+
+  const hideButton = todolist.querySelector(".button__hide");
+  if (hideButton) {
+    hideButton.addEventListener("click", () => {
+      toggleCompleted(todolist, hideButton);
+      updateEmptyState(todolist);
+    });
+  }
+
+  const clearButton = todolist.querySelector(".button__clear");
+  if (clearButton) {
+    clearButton.addEventListener("click", () => {
+      const ok = confirm("Ertu viss um að þú viljir hreinsa lista?");
+      if (!ok) return;
+
+      clearTodos(todolist);
+      updateStats(todolist);
+      updateEmptyState(todolist);
+    });
+  }
+
+  updateStats(todolist);
+  applyHideState(todolist);
+  updateEmptyState(todolist);
 }
 
-
-// Finnum todo lista og keyrum fall sem setur allt upp
 const todoList = document.querySelector(".todo-list");
-
-// Viljum vera viss um að todoList hafi fundist og sé HTMLElement
 if (todoList && todoList instanceof HTMLElement) {
   initialize(todoList);
 } else {
